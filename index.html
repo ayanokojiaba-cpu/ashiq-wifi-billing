@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASHIQ WiFi Billing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#10243b;color:white;padding:25px 15px;text-align:center}
+header h1{margin:0;font-size:25px}
+header p{color:#cbd5e1}
+nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;background:white;padding:15px}
+button{border:0;padding:12px 16px;border-radius:7px;background:#087f5b;color:white;font-weight:bold;cursor:pointer}
+main{max-width:950px;margin:20px auto;padding:12px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+h2{margin:0 0 18px}
+input,select{width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+label{font-weight:bold;font-size:14px}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#e8f5ef;padding:16px;border-radius:10px}
+.stat p{font-size:13px;color:#64748b}
+.stat strong{display:block;font-size:22px;margin-top:8px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left;font-size:13px}
+th{background:#f1f5f9}
+footer{text-align:center;padding:25px;color:#64748b}
+@media(max-width:600px){.grid{grid-template-columns:1fr}header h1{font-size:21px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>ASHIQ WiFi Billing</h1>
+<p>WiFi Billing & Customer Management System</p>
+</header>
+
+<nav>
+<button onclick="showPage('home')">Home</button>
+<button onclick="showPage('login')">Customer Login</button>
+<button onclick="showPage('admin')">Admin Dashboard</button>
+</nav>
+
+<main>
+
+<section id="home">
+<div class="card" style="text-align:center;padding:35px">
+<h2>Welcome to ASHIQ WiFi Billing</h2>
+<p>Manage your monthly WiFi bills easily.</p><br>
+<button onclick="showPage('login')">Customer Login</button>
+</div>
+</section>
+
+<section id="login" class="hidden">
+<div class="card">
+<h2>Customer Login</h2>
+<label>Customer ID</label>
+<input id="customerId" placeholder="Enter Customer ID">
+<label>PIN</label>
+<input id="customerPin" type="password" placeholder="Enter PIN">
+<button onclick="customerLogin()">Login</button>
+<p id="error" style="color:red"></p>
+</div>
+
+<div id="result" class="card hidden">
+<h2>Customer Account</h2>
+<p id="customerName"></p>
+<p id="customerCode"></p>
+<h3>Total Due</h3>
+<h2 id="due" style="color:red"></h2>
+<div id="history"></div>
+</div>
+</section>
+
+<section id="admin" class="hidden">
+<div class="card">
+<h2>Admin Dashboard</h2>
+<p class="small">Demo panel — not secured for real customer data.</p>
+<div class="grid">
+<div class="stat"><p>Total Customers</p><strong id="count">0</strong></div>
+<div class="stat"><p>Total Due</p><strong id="totalDue">৳0</strong></div>
+<div class="stat"><p>Total Paid</p><strong id="totalPaid">৳0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Add New Customer</h2>
+<label>Customer Name</label>
+<input id="newName" placeholder="Customer Name">
+<label>Customer ID</label>
+<input id="newId" placeholder="Customer ID">
+<label>Customer PIN</label>
+<input id="newPin" type="password" placeholder="Customer PIN">
+<label>Monthly Bill (৳)</label>
+<input id="newFee" type="number" min="1" placeholder="Monthly Bill">
+<button onclick="addCustomer()">Add Customer</button>
+</div>
+
+<div class="card">
+<h2>Create Monthly Bill</h2>
+<select id="selectCustomer"></select>
+<label>Billing Month</label>
+<input id="month" type="month">
+<button onclick="createBill()">Create Bill</button>
+</div>
+
+<div class="card">
+<h2>Customer List</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Name</th><th>ID</th><th>Monthly Fee</th></tr></thead>
+<tbody id="customers"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Payment Management</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Customer</th><th>Month</th><th>Amount</th><th>Paid</th><th>Action</th></tr></thead>
+<tbody id="payments"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+</main>
+
+<footer>ASHIQ WiFi Billing Management System</footer>
+
+<script>
+const KEY="ashiq_wifi_billing_demo";
+let data=JSON.parse(localStorage.getItem(KEY)||'{"customers":[],"bills":[]}');
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(data));
+render();
+}
+
+function showPage(id){
+["home","login","admin"].forEach(x=>{
+document.getElementById(x).classList.toggle("hidden",x!==id);
+});
+render();
+}
+
+function addCustomer(){
+let name=document.getElementById("newName").value.trim();
+let id=document.getElementById("newId").value.trim();
+let pin=document.getElementById("newPin").value.trim();
+let fee=Number(document.getElementById("newFee").value);
+
+if(!name||!id||!pin||fee<=0){
+alert("Please fill all fields correctly.");
+return;
+}
+if(data.customers.some(c=>c.id.toLowerCase()===id.toLowerCase())){
+alert("Customer ID already exists.");
+return;
+}
+data.customers.push({name,id,pin,fee});
+save();
+alert("Customer added successfully.");
+["newName","newId","newPin","newFee"].forEach(x=>document.getElementById(x).value="");
+}
+
+function createBill(){
+let id=document.getElementById("selectCustomer").value;
+let month=document.getElementById("month").value;
+let c=data.customers.find(x=>x.id===id);
+if(!c||!month){alert("Select customer and month.");return;}
+if(data.bills.some(b=>b.id===id&&b.month===month)){
+alert("Bill already exists.");return;
+}
+data.bills.push({id,month,amount:c.fee,paid:0});
+save();
+alert("Monthly bill created.");
+}
+
+function addPayment(i){
+let b=data.bills[i];
+let amount=Number(prompt("Enter payment amount. Remaining: ৳"+(b.amount-b.paid)));
+if(!amount||amount<=0||amount>b.amount-b.paid){
+alert("Invalid payment amount.");return;
+}
+b.paid+=amount;
+save();
+}
+
+function customerLogin(){
+let id=document.getElementById("customerId").value.trim();
+let pin=document.getElementById("customerPin").value.trim();
+let c=data.customers.find(x=>x.id===id&&x.pin===pin);
+if(!c){
+document.getElementById("error").innerText="Invalid Customer ID or PIN.";
+document.getElementById("result").classList.add("hidden");
+return;
+}
+document.getElementById("error").innerText="";
+document.getElementById("result").classList.remove("hidden");
+document.getElementById("customerName").innerText="Name: "+c.name;
+document.getElementById("customerCode").innerText="Customer ID: "+c.id;
+let bills=data.bills.filter(b=>b.id===id);
+let due=bills.reduce((s,b)=>s+b.amount-b.paid,0);
+document.getElementById("due").innerText="৳"+due;
+document.getElementById("history").innerHTML=
+"<h3>Payment History</h3><table><tr><th>Month</th><th>Bill</th><th>Paid</th><th>Status</th></tr>"+
+bills.map(b=>"<tr><td>"+b.month+"</td><td>৳"+b.amount+"</td><td>৳"+b.paid+"</td><td>"+(b.paid>=b.amount?"Paid":"Unpaid")+"</td></tr>").join("")+"</table>";
+}
+
+function render(){
+document.getElementById("count").innerText=data.customers.length;
+document.getElementById("totalDue").innerText="৳"+data.bills.reduce((s,b)=>s+b.amount-b.paid,0);
+document.getElementById("totalPaid").innerText="৳"+data.bills.reduce((s,b)=>s+b.paid,0);
+
+document.getElementById("customers").innerHTML=data.customers.map(c=>
+"<tr><td>"+c.name+"</td><td>"+c.id+"</td><td>৳"+c.fee+"</td></tr>"
+).join("");
+
+document.getElementById("selectCustomer").innerHTML=
+'<option value="">Select Customer</option>'+
+data.customers.map(c=>'<option value="'+c.id+'">'+c.name+' ('+c.id+')</option>').join("");
+
+document.getElementById("payments").innerHTML=data.bills.map((b,i)=>{
+let c=data.customers.find(x=>x.id===b.id);
+return "<tr><td>"+(c?c.name:b.id)+"</td><td>"+b.month+"</td><td>৳"+b.amount+"</td><td>৳"+b.paid+"</td><td>"+(b.paid<b.amount?'<button onclick="addPayment('+i+')">Add Payment</button>':"Paid")+"</td></tr>";
+}).join("");
+}
+
+render();
+showPage("home");
+</script>
+</body>
+</html>
